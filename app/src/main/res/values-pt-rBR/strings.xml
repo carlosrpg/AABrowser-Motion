@@ -242,6 +242,7 @@
     <string name="home_page_unavailable">Abra um site primeiro.</string>
 
     <string name="error_generic_message">Ocorreu um erro inesperado.</string>
+    <string name="local_network_permission_hint">O Android está bloqueando o acesso à sua rede local. Abra este endereço no Motion pelo celular e permita o acesso, ou ative Dispositivos por perto em Configurações &gt; Apps &gt; Motion &gt; Permissões. Depois toque em Retry.</string>
     <string name="error_open_external">Não foi possível abrir o link em outro app.</string>
     <string name="location_upgrade_title">Localização precisa solicitada</string>
     <string name="location_upgrade_message">Este site quer acessar sua localização precisa.\n\nNo momento, somente a localização aproximada está permitida. Você pode permitir a localização precisa ou continuar usando a aproximada.</string>

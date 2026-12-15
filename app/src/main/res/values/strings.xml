@@ -243,6 +243,7 @@
     <string name="home_page_unavailable">Open a website first.</string>
     
     <string name="error_generic_message">An unexpected error occurred.</string>
+    <string name="local_network_permission_hint">Android is blocking access to your local network. Open this address in Motion on your phone and allow the permission, or turn on Nearby devices in Settings &gt; Apps &gt; Motion &gt; Permissions. Then tap Retry.</string>
     <string name="error_open_external">Unable to open the link externally.</string>
     <string name="location_upgrade_title">Precise location requested</string>
     <string name="location_upgrade_message">This website wants to access your precise location.\n\nCurrently, only approximate location is allowed. You can upgrade to precise location or continue with approximate location.</string>

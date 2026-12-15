@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Android 17: local network addresses (Home Assistant, a router, a NAS) open again. Motion now asks for the local network permission the first time one is blocked; in the car, where no prompt can be shown, the error page says how to allow it on the phone.
 - Android Automotive APK: every page now runs on the bundled GeckoView instead of the head unit's system WebView (Chromium 95, which current YouTube crashes). All of Motion stays the same on top: tabs, menu, media controls, Mixes, voice search, fullscreen, desktop mode. The phone/Android Auto APK keeps using the WebView.
 - Car media controls follow the tab that is playing: pause, play and next keep working when another tab is open or the app is in the background.
 - Android Automotive: the playing track shows on the instrument cluster reliably. Players that pick "the playing session" only when the list of media sessions changes (the cluster's track feed) were sometimes left on another source, because Motion's session became active before it reported playing; it now reports its state first and announces itself again whenever playback starts. The head unit also clears the cluster's track each time an app is granted audio focus, so Motion now asks for focus only when it does not already hold it (not on every new video), and announces itself again just after a grant so the track is sent again.
