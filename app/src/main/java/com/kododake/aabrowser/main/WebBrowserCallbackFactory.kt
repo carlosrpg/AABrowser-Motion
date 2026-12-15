@@ -146,6 +146,11 @@ class WebBrowserCallbackFactory(
                     provider.permissionManager.handleGeolocationPermissionRequest(origin, callback)
                 }
             },
+            onLocalNetworkPermissionNeeded = { onResult ->
+                runOnUiThread {
+                    provider.permissionManager.requestLocalNetworkPermission(onResult)
+                }
+            },
             onCreateNewWindow = {
                 val newTab = provider.tabManager.createBrowserTab(
                     initialUrl = null,

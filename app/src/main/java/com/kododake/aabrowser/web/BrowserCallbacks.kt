@@ -40,6 +40,8 @@ data class BrowserCallbacks(
     val onExitFullscreen: () -> Unit = {},
     val onPermissionRequest: (PermissionRequest) -> Unit = { it.deny() },
     val onGeolocationPermissionRequest: (String?, android.webkit.GeolocationPermissions.Callback?) -> Unit = { _, callback -> callback?.invoke(null, false, false) },
+    /** Android 17+ blocked a local address. Answers true only when the user just granted the permission. */
+    val onLocalNetworkPermissionNeeded: (onResult: (Boolean) -> Unit) -> Unit = { it(false) },
     val onCreateNewWindow: () -> BrowserPage? = { null },
     val onRenderProcessGone: (Boolean) -> Unit = {}
 )

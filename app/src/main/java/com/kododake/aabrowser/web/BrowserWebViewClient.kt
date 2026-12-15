@@ -97,6 +97,10 @@ class BrowserWebViewClient(
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+        if (request.isForMainFrame && isLocalNetworkPermissionError(error.description)) {
+            handleLocalNetworkBlocked(view, request.url.toString(), error)
+            return
+        }
         if (request.isForMainFrame) {
             val code = error.errorCode
             val shouldShowErrorPage = when (code) {
@@ -121,6 +125,24 @@ class BrowserWebViewClient(
             }
         }
         callbacks.onError(error.errorCode, error.description?.toString())
+    }
+
+    private fun handleLocalNetworkBlocked(view: WebView, failed: String, error: WebResourceError) {
+        val code = error.errorCode
+        val message = error.description.toString()
+        callbacks.onLocalNetworkPermissionNeeded { granted ->
+            if (granted) {
+                // The http prompt, if any, was already answered for this load.
+                if (failed.startsWith("http:")) view.setTag(R.id.webview_allow_once_uri_tag, failed)
+                view.loadUrl(failed)
+            } else {
+                val notice = view.context.getString(R.string.local_network_permission_hint)
+                view.loadUrl(
+                    "file:///android_asset/error.html?failedUrl=${Uri.encode(failed)}&code=$code" +
+                        "&message=${Uri.encode(message)}&notice=${Uri.encode(notice)}"
+                )
+            }
+        }
     }
 
     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
@@ -166,3 +188,7 @@ class BrowserWebViewClient(
         return true
     }
 }
+
+/** WebView has no error code for this one; only the description names it. */
+internal fun isLocalNetworkPermissionError(description: CharSequence?): Boolean =
+    description?.contains("ERR_LOCAL_NETWORK_PERMISSION_MISSING") == true

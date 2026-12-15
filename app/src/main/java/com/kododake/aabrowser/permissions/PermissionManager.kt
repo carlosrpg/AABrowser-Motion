@@ -42,6 +42,7 @@ class PermissionManager(
 
     var pendingPermissionRequest: PermissionRequest? = null
     var pendingSpeechBridgeTabId: Long? = null
+    private var pendingLocalNetworkCallback: ((Boolean) -> Unit)? = null
     var pendingGeolocationOrigin: String?
         get() = geolocationHandler?.pendingGeolocationOrigin
         set(value) { geolocationHandler?.pendingGeolocationOrigin = value }
@@ -58,6 +59,24 @@ class PermissionManager(
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
         ActivityCompat.requestPermissions(hostActivity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), requestCode)
+    }
+
+    /** Answers true only when newly granted, so a page that still fails afterwards is not reloaded forever. */
+    fun requestLocalNetworkPermission(onResult: (Boolean) -> Unit) {
+        val hostActivity = activity
+        if (hostActivity == null ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+        ) {
+            onResult(false)
+            return
+        }
+        pendingLocalNetworkCallback?.invoke(false)
+        pendingLocalNetworkCallback = onResult
+        ActivityCompat.requestPermissions(
+            hostActivity,
+            arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK),
+            AppConstants.REQUEST_CODE_ACCESS_LOCAL_NETWORK
+        )
     }
 
     private fun grantableWebPermissionResources(request: PermissionRequest): Array<String> {
@@ -252,6 +271,10 @@ class PermissionManager(
             pendingSpeechBridgeTabId = null
         } else if (requestCode == AppConstants.REQUEST_CODE_ACCESS_LOCATION) {
             geolocationHandler?.handlePermissionResult()
+        } else if (requestCode == AppConstants.REQUEST_CODE_ACCESS_LOCAL_NETWORK) {
+            val callback = pendingLocalNetworkCallback
+            pendingLocalNetworkCallback = null
+            callback?.invoke(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
         }
     }
 }
