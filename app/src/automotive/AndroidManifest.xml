@@ -6,6 +6,9 @@
         android:name="android.hardware.type.automotive"
         android:required="true" />
 
+    <!-- Installs a new release through a PackageInstaller session (AppUpdater); Android asks the user to confirm. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application>
         <!-- Google sign-in on bundled GeckoView: the head unit's system WebView is too old for Google to accept. -->
         <activity

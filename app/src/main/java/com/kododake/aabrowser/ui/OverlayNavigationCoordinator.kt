@@ -79,9 +79,9 @@ class OverlayNavigationCoordinator(
         overlayManager.showQrCodeView(url, fromMenu)
     }
 
-    fun openVersion(fromMenu: Boolean = true) {
+    fun openVersion(fromMenu: Boolean = true, knownTag: String? = null) {
         prepareSubscreen(fromMenu, OverlayScreen.VERSION)
-        overlayManager.showCheckLatestView(fromMenu)
+        overlayManager.showCheckLatestView(fromMenu, knownTag)
     }
 
     fun onScreenProgress(screen: OverlayScreen, progress: Float) {

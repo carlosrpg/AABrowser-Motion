@@ -141,7 +141,8 @@ fun BrowserMenuSheet(
 
             MenuFooter(
                 versionName = stateHolder.versionName,
-                onGitHub = { dismissKeyboardBefore(actions.onGitHub) }
+                onGitHub = { dismissKeyboardBefore(actions.onGitHub) },
+                onCheckUpdates = actions.onCheckUpdates?.let { check -> { dismissKeyboardBefore(check) } }
             )
 
             Spacer(Modifier.height(16.dp))

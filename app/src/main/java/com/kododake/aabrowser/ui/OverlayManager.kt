@@ -35,8 +35,8 @@ import com.kododake.aabrowser.settings.SettingsViews
 import com.kododake.aabrowser.startpage.StartPageManager
 import com.kododake.aabrowser.tabs.TabManager
 import com.kododake.aabrowser.ui.compose.screens.share.QrViews
-import com.kododake.aabrowser.ui.compose.screens.version.VersionFetcher
 import com.kododake.aabrowser.ui.compose.screens.version.VersionViews
+import com.kododake.aabrowser.update.AppUpdater
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 
@@ -120,6 +120,7 @@ class OverlayManager(
             onOpenRelease = { url ->
                 uiManager.openUriExternally(Uri.parse(url))
             },
+            onUpdate = { latestVersionState.value?.let { AppUpdater.install(context, it) } },
             onClose = {
                 if (isVersionOpenedFromMenu) returnVersionToMenu() else hideCheckLatestView()
             },
@@ -216,17 +217,18 @@ class OverlayManager(
         }
     }
 
-    fun showCheckLatestView(fromMenu: Boolean = false) {
+    /** [knownTag]: the latest release when the caller has just looked it up; null looks it up here. */
+    fun showCheckLatestView(fromMenu: Boolean = false, knownTag: String? = null) {
         isVersionOpenedFromMenu = fromMenu
         hideOtherSubScreens()
         binding.menuOverlay.visibility = View.VISIBLE
         binding.versionComposeView.visibility = View.VISIBLE
-        isCheckingState.value = true
+        isCheckingState.value = knownTag == null
         latestVersionState.value = null
         releaseUrlState.value = null
         versionIsVisibleState.value = true
 
-        fetchLatestVersion()
+        if (knownTag != null) showLatestVersion(knownTag) else fetchLatestVersion()
     }
 
     fun hideCheckLatestView() {
@@ -274,16 +276,15 @@ class OverlayManager(
     }
 
     private fun fetchLatestVersion() {
-        VersionFetcher.fetchLatestVersion(
-            onSuccess = { latestUrl, tag ->
-                isCheckingState.value = false
-                latestVersionState.value = tag
-                releaseUrlState.value = latestUrl
-                callbacks.onVersionInfoReceived(latestUrl, tag)
-            },
-            onError = {
-                isCheckingState.value = false
-            }
-        )
+        coroutineScope.launch {
+            AppUpdater.latestTag()?.let(::showLatestVersion)
+            isCheckingState.value = false
+        }
+    }
+
+    private fun showLatestVersion(tag: String) {
+        latestVersionState.value = tag
+        releaseUrlState.value = AppUpdater.releaseUrl(tag)
+        callbacks.onVersionInfoReceived(AppUpdater.releaseUrl(tag), tag)
     }
 }

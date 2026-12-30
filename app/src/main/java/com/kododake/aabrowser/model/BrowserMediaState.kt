@@ -31,8 +31,17 @@ data class BrowserMediaState(
     val artworkUrl: String? = null,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
-    val canSeek: Boolean = false
+    val canSeek: Boolean = false,
+    /** SystemClock.elapsedRealtime() when [positionMs] was read; null while the time stands still. */
+    val positionReadAtMs: Long? = null
 ) {
+    // shortcut: assumes 1x speed, the next poll (3 s) corrects it; read the page's playbackRate if that shows.
+    /** Where playback is at [nowMs] (elapsedRealtime), running on from the last reading. */
+    fun positionAt(nowMs: Long): Long {
+        val sinceRead = positionReadAtMs?.takeIf { isPlaying }?.let { (nowMs - it).coerceAtLeast(0L) } ?: 0L
+        return (positionMs + sinceRead).coerceIn(0L, durationMs)
+    }
+
     companion object {
         val None = BrowserMediaState()
     }

@@ -49,6 +49,7 @@
     <string name="media_play">Play media</string>
     <string name="media_pause">Pause media</string>
     <string name="media_next">Next track</string>
+    <string name="media_position">Playback position</string>
     <string name="media_fullscreen">Enter fullscreen</string>
     <string name="car_input_use_entered_text">Use entered text</string>
     <string name="media_restoring_position">Restoring playback position…</string>
@@ -86,6 +87,12 @@
     <string name="check_latest_title">Check for Updates</string>
     <string name="check_latest_subtitle">See if a new version is available</string>
     <string name="check_latest_back">Back</string>
+    <string name="check_latest_failed">Could not check for updates. Check the connection and try again.</string>
+    <string name="update_now">Update now</string>
+    <string name="update_not_now">Not now</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_needs_permission">Android does not let Motion install apps yet. Allow it on the screen Android opens. If this car has no such screen, run once from a computer:\nadb shell appops set %1$s REQUEST_INSTALL_PACKAGES allow</string>
+    <string name="update_failed">The update failed: %1$s</string>
     <string name="check_latest_view_release">View Latest Release</string>
     <string name="check_latest_up_to_date">You are using the latest version! (v%1$s)</string>
     <string name="check_latest_update_available">New update available! (Latest: %1$s)</string>
@@ -126,6 +133,8 @@
     <string name="settings_quick_action_button_position_bottom_right">Bottom right</string>
     <string name="settings_quick_action_button_position_top_left">Top left</string>
     <string name="settings_quick_action_button_position_top_right">Top right</string>
+    <string name="settings_media_seek_bar">Progress bar in media controls</string>
+    <string name="settings_media_seek_bar_description">Shows a large bar below the media buttons to move through the song or video.\nDisabled by default.</string>
     <string name="settings_sheet_drag_alpha">Controls opacity while dragging</string>
     <string name="settings_sheet_drag_alpha_description">Fades the floating controls and menus while you drag so the page behind stays visible.</string>
     <string name="settings_start_page">Start page</string>

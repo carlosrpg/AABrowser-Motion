@@ -33,6 +33,7 @@ object UIPreferences {
     private const val KEY_DESKTOP_MODE = "desktop_mode"
     private const val KEY_FULLSCREEN_MODE = "fullscreen_mode"
     private const val KEY_SHEET_DRAG_ALPHA_PERCENT = "sheet_drag_alpha_percent"
+    private const val KEY_MEDIA_SEEK_BAR = "media_seek_bar"
 
     const val MIN_SHEET_DRAG_ALPHA_PERCENT = 10
     const val MAX_SHEET_DRAG_ALPHA_PERCENT = 100
@@ -88,6 +89,18 @@ object UIPreferences {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_QUICK_ACTION_BUTTON_POSITION, position.storageKey)
+            .apply()
+    }
+
+    fun isMediaSeekBarEnabled(context: Context): Boolean {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_MEDIA_SEEK_BAR, false)
+    }
+
+    fun setMediaSeekBarEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_MEDIA_SEEK_BAR, enabled)
             .apply()
     }
 

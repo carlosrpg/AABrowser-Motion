@@ -17,6 +17,7 @@
 
 package com.kododake.aabrowser.ui
 
+import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import android.view.KeyEvent
@@ -32,6 +33,7 @@ import com.kododake.aabrowser.model.YouTubeMix
 import com.kododake.aabrowser.navigation.NavigationManager
 import com.kododake.aabrowser.startpage.StartPageManager
 import com.kododake.aabrowser.tabs.TabManager
+import com.kododake.aabrowser.update.AppUpdater
 
 class MainActivitySetup(
     private val context: Context,
@@ -84,6 +86,7 @@ class MainActivitySetup(
         val onAddressInputFocusChanged: (Boolean) -> Unit = {},
         val onMediaKey: (KeyEvent) -> Unit = {},
         val onMediaPlayPause: () -> Unit = {},
+        val onMediaSeek: (Long) -> Unit = {},
         val onMediaFullscreen: () -> Unit = {},
         val onClusterModeChanged: (Boolean) -> Unit = {}
     )
@@ -172,6 +175,9 @@ class MainActivitySetup(
                 val uri = Uri.parse(AppConstants.GITHUB_REPO_URL)
                 managers.uiManager.openUriExternally(uri)
             },
+            onCheckUpdates = if (AppUpdater.AVAILABLE && context is Activity) {
+                { managers.overlayCoordinator.openVersion(fromMenu = true) }
+            } else null,
             onDragDelta = { deltaY ->
                 com.kododake.aabrowser.ui.controllers.MenuDragGestureHelper.handleDragDelta(binding, deltaY)
             },
@@ -209,7 +215,8 @@ class MainActivitySetup(
         managers.uiManager.menuHelper.setupMediaControls(
             composeView = binding.mediaControlsComposeView,
             onMediaKey = actions.onMediaKey,
-            onPlayPause = actions.onMediaPlayPause
+            onPlayPause = actions.onMediaPlayPause,
+            onSeek = actions.onMediaSeek
         )
         managers.uiManager.menuHelper.setupFullscreenControl(
             composeView = binding.fullscreenControlComposeView,

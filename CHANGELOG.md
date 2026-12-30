@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Android Automotive APK: Motion updates itself. When a new release is on GitHub it asks "Update now" or "Not now", downloads the APK for this head unit and hands it to Android's installer, which asks you to confirm. It checks at start and every 6 hours; "Not now" holds until the next start. The menu's new update button checks at any time.
+- New optional "Progress bar in media controls" setting (In-app controls, off by default): a bar across the bottom of the screen to move through the song or video, sized for a car, with the time under your finger shown large while you drag.
+- The play/pause button is twice as wide.
+- On-screen media controls disappear as soon as you leave a page with media, instead of up to 10 seconds later.
 - Android 17: local network addresses (Home Assistant, a router, a NAS) open again. Motion now asks for the local network permission the first time one is blocked; in the car, where no prompt can be shown, the error page says how to allow it on the phone.
 - Android Automotive APK: every page now runs on the bundled GeckoView instead of the head unit's system WebView (Chromium 95, which current YouTube crashes). All of Motion stays the same on top: tabs, menu, media controls, Mixes, voice search, fullscreen, desktop mode. The phone/Android Auto APK keeps using the WebView.
 - Car media controls follow the tab that is playing: pause, play and next keep working when another tab is open or the app is in the background.
