@@ -37,6 +37,8 @@ data class MenuActions(
     val onAddressInputFocusChanged: (Boolean) -> Unit = {},
     val onClose: () -> Unit = {},
     val onGitHub: () -> Unit = {},
+    /** Null where Motion does not update itself (the standard APK) or cannot ask (the Android Auto screens). */
+    val onCheckUpdates: (() -> Unit)? = null,
     val onDragDelta: (Float) -> Unit = {},
     val onDragEnd: (Float) -> Unit = {},
     val onProgress: (Float) -> Unit = {},

@@ -98,6 +98,14 @@ internal class BrowserWebMediaController(
     private var startedCuedMediaId: String? = null
     private var mediaFullscreenRestoreScheduled = false
     private var mixesRequestId = 0L
+    private var pageChangedAt = 0L
+    // The last seek or page change: whatever the page was asked before it is out of date.
+    private var outdatedAt = 0L
+    private var isPageLoading = false
+    private var awaitingAnswer = false
+    // Which document answered last, and which was up when the load began (performance.timeOrigin, one per document).
+    private var lastDocument = 0.0
+    private var leavingDocument = 0.0
 
     /** While on (video shown on the cluster), every playing video is maximized, including the next one in a mix. */
     var keepMaximized = false
@@ -230,14 +238,21 @@ internal class BrowserWebMediaController(
                 Log.w(TAG, "media poll failed", error)
             } finally {
                 handler.removeCallbacks(this)
-                handler.postDelayed(this, if (hold.isHolding) HOLD_POLL_INTERVAL_MS else MONITOR_INTERVAL_MS)
+                val settling = SystemClock.elapsedRealtime() - pageChangedAt < PAGE_SETTLE_MS
+                handler.postDelayed(this, if (hold.isHolding || settling) HOLD_POLL_INTERVAL_MS else MONITOR_INTERVAL_MS)
             }
         }
     }
 
     // Reads [page]; when it has no media and [fallback] is given, reads that one instead (see mediaPage).
     private fun readPage(page: BrowserPage, fallback: BrowserPage?) {
+        val askedAt = SystemClock.elapsedRealtime()
         page.evaluateJavascript(createMonitorScript(page)) { result ->
+            // It would throw the seek bar back, or show the controls of the page just left. The next poll is already due.
+            if (askedAt <= outdatedAt) {
+                pollPendingSince = 0L
+                return@evaluateJavascript
+            }
             if (fallback != null && page === currentWebView && parseMonitorResult(result)?.optBoolean("found") != true) {
                 currentWebView = fallback
                 readPage(fallback, null)
@@ -267,6 +282,41 @@ internal class BrowserWebMediaController(
             handler.post(poll)
         }
     }
+
+    /** The page moved on to [url] by itself or another tab shows: the time last read may be the previous video's. */
+    fun onPageChanged(url: String) {
+        if (isDestroyed) return
+        // YouTube's home, search and channel pages have no player; a busy one takes seconds to say so.
+        val uri = Uri.parse(url)
+        if (isYouTubeHost(uri.host.orEmpty()) && uri.path != "/watch" && uri.path?.startsWith("/shorts") != true) {
+            awaitingAnswer = true
+        }
+        readSoon()
+    }
+
+    private fun readSoon() {
+        if (isDestroyed) return
+        pageChangedAt = SystemClock.elapsedRealtime()
+        outdatedAt = pageChangedAt
+        showOnScreen(mediaState.copy(canSeek = false))
+        handler.removeCallbacks(poll)
+        handler.postDelayed(poll, COMMAND_POLL_DELAY_MS)
+    }
+
+    /** The page on screen starts or ends loading a document; see [showOnScreen]. */
+    fun onPageLoading(loading: Boolean) {
+        if (loading == isPageLoading) return
+        isPageLoading = loading
+        if (loading) {
+            awaitingAnswer = true
+            leavingDocument = lastDocument
+        }
+        readSoon()
+    }
+
+    // No controls between leaving a page and the first answer of the next one: the old media went with it.
+    private fun showOnScreen(state: BrowserMediaState) =
+        onStateChanged(if (awaitingAnswer) BrowserMediaState.None else state)
 
     fun stopMonitoring() {
         handler.removeCallbacks(poll)
@@ -372,7 +422,11 @@ internal class BrowserWebMediaController(
 
     internal fun seekTo(positionMs: Long) {
         if (!mediaState.canSeek) return
-        seekToPosition(positionMs.coerceIn(0L, mediaState.durationMs))
+        val target = positionMs.coerceIn(0L, mediaState.durationMs)
+        outdatedAt = SystemClock.elapsedRealtime()
+        seekToPosition(target)
+        // Shown at once: until the next poll the seek bar would jump back to the old position.
+        publishState(mediaState.copy(positionMs = target, positionReadAtMs = outdatedAt))
     }
 
     internal fun seekBy(deltaMs: Long) {
@@ -570,6 +624,11 @@ internal class BrowserWebMediaController(
 
         pollPendingSince = 0L
         val data = parseMonitorResult(result)
+        if (data != null) {
+            lastDocument = data.optDouble("document")
+            // The old document again counts only when the load ended without replacing it (a download, a stopped load).
+            if (lastDocument != leavingDocument || !isPageLoading) awaitingAnswer = false
+        }
         val scriptError = data?.optString("error").orEmpty()
         if (data == null || scriptError.isNotEmpty()) {
             // A missed poll like any other: silently ignoring it left the last state on the car forever.
@@ -602,6 +661,9 @@ internal class BrowserWebMediaController(
             // notification, so the last state is kept until the hold runs out.
             if (mediaState.isAvailable && hold.keepOnMiss(now)) {
                 Log.i(TAG, "media poll found nothing, keeping ${mediaState.mediaId}")
+                // Kept for the car's media card only. On screen the controls go as soon as the page says it has no
+                // media; while it does not answer they stay, without a time.
+                showOnScreen(if (data == null) mediaState.copy(canSeek = false) else BrowserMediaState.None)
                 return
             }
             hold.reset()
@@ -633,6 +695,7 @@ internal class BrowserWebMediaController(
         val known = lastCompleteState?.takeIf {
             !complete && (it.mediaId == mediaId || incompletePolls < MAX_MISSED_POLLS)
         }
+        val positionMs = (data.optDouble("position", 0.0) * 1_000.0).toLong().coerceAtLeast(0L)
         val newState = BrowserMediaState(
             isAvailable = true,
             // Held as playing through a video change; see MediaHold.
@@ -647,9 +710,11 @@ internal class BrowserWebMediaController(
             mediaId = mediaId,
             mediaUri = data.optString("mediaUri").ifBlank { pageUrl },
             artworkUrl = known?.artworkUrl ?: data.optString("artwork").takeIf(::isSupportedArtworkUrl),
-            positionMs = (data.optDouble("position", 0.0) * 1_000.0).toLong().coerceAtLeast(0L),
+            positionMs = positionMs,
             durationMs = (data.optDouble("duration", 0.0) * 1_000.0).toLong().coerceAtLeast(0L),
-            canSeek = data.optBoolean("canSeek")
+            canSeek = data.optBoolean("canSeek"),
+            // An ad or buffering "plays" with the time standing still: the seek bar must not run on from there.
+            positionReadAtMs = now.takeIf { mediaId != mediaState.mediaId || positionMs != mediaState.positionMs }
         )
         val restoringPosition = currentWebView?.let { restoreMediaPosition(it, pageUrl, newState) } == true
         if (!restoringPosition) {
@@ -749,9 +814,10 @@ internal class BrowserWebMediaController(
             state.canSkipNext != mediaState.canSkipNext ||
             state.hasFullscreenButton != mediaState.hasFullscreenButton
         mediaState = state
+        // Every poll, not only on a change of the buttons: the seek bar follows the position.
+        showOnScreen(state)
         if (uiStateChanged) {
             Log.i(TAG, "media: available=${state.isAvailable} playing=${state.isPlaying} fullscreenButton=${state.hasFullscreenButton} id=${state.mediaId}")
-            onStateChanged(state)
         }
     }
 
@@ -1058,6 +1124,7 @@ internal class BrowserWebMediaController(
         // The same, for a page that shows no media at all or stops answering.
         const val MISS_HOLD_MS = 10_000L
         const val HOLD_POLL_INTERVAL_MS = 1_000L
+        const val PAGE_SETTLE_MS = 10_000L
         const val POLL_ANSWER_TIMEOUT_MS = 2_500L
         const val MAX_MISSED_POLLS = 3
         const val TAP_TO_CLICK_DELAY_MS = 150L
@@ -1355,12 +1422,13 @@ internal class BrowserWebMediaController(
               // player, Shorts, a muted preview per thumbnail), so "the first one playing" reported a preview as
               // the video and dropped it again when the preview stopped. Anything audible wins. Muted playback
               // counts only for a main player: on YouTube the page's own players (previews are separate ones),
-              // elsewhere anything but loops and short clips. A paused player counts only while it is laid out
+              // elsewhere anything but loops and short clips, or the one already followed (a reel, which loops, must not
+              // lose its controls when paused). A paused player counts only while it is laid out
               // (the mobile site keeps a hidden one holding its last video).
               const area = m => { const r = m.getBoundingClientRect(); return r.width * r.height; };
               const isMain = m => isYouTube
                 ? !!m.closest("#movie_player, #shorts-player")
-                : !m.loop && !(m.duration > 0 && m.duration < 30);
+                : m === bridge.main || (!m.loop && !(m.duration > 0 && m.duration < 30));
               const rank = m => {
                 if (m.error || !(m.currentSrc || m.src || m.querySelector("source[src]"))) return 0;
                 if (!m.paused && !m.ended) return !m.muted && m.volume > 0 ? 3 : isMain(m) ? 2 : 0;
@@ -1472,6 +1540,7 @@ internal class BrowserWebMediaController(
                 : !!mediaPlayer && mediaPlayer.paused && !mediaPlayer.ended && mediaPlayer.readyState >= 2);
               return JSON.stringify({
                 found: !!mediaPlayer || !!youtubeVideoId,
+                document: performance.timeOrigin,
                 isYouTube: isYouTube,
                 playing: playing,
                 // YouTube's own player state: 5 = cued (loaded, never started).
@@ -1488,9 +1557,10 @@ internal class BrowserWebMediaController(
                   (mediaPlayer && (mediaPlayer.currentSrc || mediaPlayer.src)) || location.href,
                 mediaUri: location.href,
                 artwork: artwork,
-                position: currentTime,
-                duration: duration,
-                canSeek: canSeek && Number.isFinite(duration) && duration > 0,
+                // YouTube changes the URL before the player: until both name the same video, the time is the old one's.
+                position: youtubeDataMatchesPage ? currentTime : 0,
+                duration: youtubeDataMatchesPage ? duration : 0,
+                canSeek: canSeek && !!mediaPlayer && youtubeDataMatchesPage && Number.isFinite(duration) && duration > 0,
                 isPlaylist: isPlaylist,
                 hasNext: isYouTube
                   ? !!youtubeNextButton ||

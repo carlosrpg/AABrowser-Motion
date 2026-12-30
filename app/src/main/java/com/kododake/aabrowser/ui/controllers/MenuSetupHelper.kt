@@ -112,7 +112,8 @@ class MenuSetupHelper {
     fun setupMediaControls(
         composeView: ComposeView,
         onMediaKey: (KeyEvent) -> Unit,
-        onPlayPause: () -> Unit
+        onPlayPause: () -> Unit,
+        onSeek: (Long) -> Unit
     ) {
         composeView.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -120,7 +121,8 @@ class MenuSetupHelper {
                 BrowserMediaControls(
                     stateHolder = stateHolder,
                     onMediaKey = onMediaKey,
-                    onPlayPause = onPlayPause
+                    onPlayPause = onPlayPause,
+                    onSeek = onSeek
                 )
             }
         }

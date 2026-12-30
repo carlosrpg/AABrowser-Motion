@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.automirrored.rounded.ViewSidebar
@@ -67,6 +68,7 @@ fun InAppControlsComposable(
     var fabMode by remember { mutableStateOf(BrowserPreferences.getQuickActionButtonMode(context)) }
     var fabAlwaysVisible by remember { mutableStateOf(BrowserPreferences.isQuickActionButtonAlwaysVisible(context)) }
     var fabPos by remember { mutableStateOf(BrowserPreferences.getQuickActionButtonPosition(context)) }
+    var mediaSeekBar by remember { mutableStateOf(BrowserPreferences.isMediaSeekBarEnabled(context)) }
     var dragAlphaPercent by remember { mutableIntStateOf(BrowserPreferences.getSheetDragAlphaPercent(context)) }
 
     var showFabModeDialog by remember { mutableStateOf(false) }
@@ -131,6 +133,22 @@ fun InAppControlsComposable(
             leadingIcon = Icons.Rounded.Place,
             position = ListGroupPosition.Middle,
             onClick = { showFabPosDialog = true }
+        )
+
+        Spacer(Modifier.height(3.dp))
+
+        val setMediaSeekBar = { enabled: Boolean ->
+            mediaSeekBar = enabled
+            BrowserPreferences.setMediaSeekBarEnabled(context, enabled)
+            onInAppControlsChanged()
+        }
+        ExpressiveListItem(
+            headline = stringResource(R.string.settings_media_seek_bar),
+            supportingText = stringResource(R.string.settings_media_seek_bar_description),
+            leadingIcon = Icons.Rounded.LinearScale,
+            position = ListGroupPosition.Middle,
+            trailingContent = { Switch(checked = mediaSeekBar, onCheckedChange = setMediaSeekBar) },
+            onClick = { setMediaSeekBar(!mediaSeekBar) }
         )
 
         Spacer(Modifier.height(3.dp))

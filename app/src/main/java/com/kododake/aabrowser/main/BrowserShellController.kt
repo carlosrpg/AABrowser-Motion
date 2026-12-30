@@ -32,7 +32,9 @@ import com.kododake.aabrowser.web.BrowserPage
 import androidx.appcompat.R
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.lifecycle.withResumed
 import com.kododake.aabrowser.AppConstants.REQUEST_CODE_POST_NOTIFICATIONS
+import com.kododake.aabrowser.BuildConfig
 import com.kododake.aabrowser.data.BrowserPreferences
 import com.kododake.aabrowser.databinding.ActivityMainBinding
 import com.kododake.aabrowser.model.QuickActionButtonMode
@@ -43,10 +45,13 @@ import com.kododake.aabrowser.ui.controllers.ClusterPresentation
 import com.kododake.aabrowser.ui.controllers.NavigationButtonUpdater
 import com.kododake.aabrowser.ui.controllers.ProgressIndicatorController
 import com.kododake.aabrowser.ui.controllers.VoiceSearchController
+import com.kododake.aabrowser.update.AppUpdater
 import com.kododake.aabrowser.web.BrowserWebMediaController
 import com.kododake.aabrowser.web.isYouTubeUrl
 import com.kododake.aabrowser.web.youtubeSearchUrl
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class BrowserShellController(
     val hostContext: BrowserHostContext,
@@ -104,7 +109,7 @@ class BrowserShellController(
         getPageTitle = { currentPageTitle },
         getPageUrl = { currentUrl },
         onStateChanged = { state ->
-            managers.uiManager.menuHelper.updateMediaState(state)
+            managers.uiManager.updateMediaState(state)
         },
         onMediaPositionRestoreAttempted = managers.uiManager::showMediaRestoreCueTemporarily,
         isFullscreen = { managers.uiManager.isPageFullscreen() },
@@ -174,6 +179,10 @@ class BrowserShellController(
                 onAddressInputFocusChanged = hostContext::onAddressInputFocusChanged,
                 onMediaKey = mediaController::dispatchMediaKey,
                 onMediaPlayPause = mediaController::togglePlayback,
+                onMediaSeek = { positionMs ->
+                    mediaController.seekTo(positionMs)
+                    managers.uiManager.showMediaControlsTemporarily()
+                },
                 onMediaFullscreen = mediaController::toggleFullscreen,
                 onClusterModeChanged = ::setClusterMode
             )
@@ -209,7 +218,33 @@ class BrowserShellController(
                 onHideStartPage = ::hideStartPage,
                 onNavigationButtonsUpdateNeeded = ::updateNavigationButtons
             )
+            if (AppUpdater.AVAILABLE) watchForUpdates(hostActivity)
         }
+    }
+
+    // Not only once at start: the car's network comes up after the app does, and the process can live for days.
+    private fun watchForUpdates(activity: AppCompatActivity) {
+        coroutineScope.launch {
+            while (true) {
+                val tag = AppUpdater.latestTag()
+                if (tag == null) {
+                    delay(UPDATE_RETRY_MS)
+                    continue
+                }
+                while (!activity.lifecycle.withResumed { offerUpdate(tag) }) delay(UPDATE_RETRY_MS)
+                delay(UPDATE_CHECK_MS)
+            }
+        }
+    }
+
+    /** Asks about the release [tag] when it is newer and was not asked about yet. False: something else is open, try later. */
+    private fun offerUpdate(tag: String): Boolean {
+        if (!AppUpdater.isNewer(tag, BuildConfig.VERSION_NAME) || tag == AppUpdater.offeredTag) return true
+        if (binding.menuOverlay.isVisible) return false
+        AppUpdater.offeredTag = tag
+        menuFabController.hideMenuButtonNow()
+        managers.overlayCoordinator.openVersion(fromMenu = false, knownTag = tag)
+        return true
     }
 
     fun onNewIntent(intent: Intent) {
@@ -359,7 +394,10 @@ class BrowserShellController(
         )
     }
 
-    private fun updateProgress(progress: Int) = progressController.updateProgress(progress)
+    private fun updateProgress(progress: Int) {
+        mediaController.onPageLoading(progress < 100)
+        progressController.updateProgress(progress)
+    }
 
     override fun onShowMenuButtonTemporarily() =
         menuFabController.showMenuButtonTemporarily()
@@ -432,6 +470,7 @@ class BrowserShellController(
     }
 
     override fun onUrlChanged(url: String) {
+        if (url != currentUrl) mediaController.onPageChanged(url)
         currentUrl = url
         managers.uiManager.menuHelper.stateHolder.isYouTubePage = isYouTubeUrl(url)
     }
@@ -442,6 +481,10 @@ class BrowserShellController(
     }
 
     override fun onTabChanged(tab: BrowserTab) {
+        if (page !== tab.page) {
+            mediaController.onPageLoading(false)
+            mediaController.onPageChanged(tab.currentUrl)
+        }
         page = tab.page
         currentUrl = tab.currentUrl
         currentPageTitle = tab.currentTitle
@@ -464,5 +507,7 @@ class BrowserShellController(
     private companion object {
         const val MIXES_CACHE_MS = 15 * 60 * 1_000L
         const val MIXES_RETRY_MS = 2 * 60 * 1_000L
+        const val UPDATE_CHECK_MS = 6 * 60 * 60 * 1_000L
+        const val UPDATE_RETRY_MS = 60 * 1_000L
     }
 }

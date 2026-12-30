@@ -46,6 +46,11 @@ class MenuStateHolder {
     var isMediaRestoreCueVisible by mutableStateOf(false)
     var fabIsAddressBarMode by mutableStateOf(false)
     var mediaState by mutableStateOf(BrowserMediaState.None)
+    var isMediaSeekBarEnabled by mutableStateOf(false)
+
+    /** Stays, blank, while a video loads or has no known length: the buttons above must not jump. */
+    val showsMediaSeekBar: Boolean get() = isMediaSeekBarEnabled && mediaState.isAvailable
+
     var isYouTubePage by mutableStateOf(false)
     var mixes by mutableStateOf<List<YouTubeMix>>(emptyList())
     var isMixesLoading by mutableStateOf(false)

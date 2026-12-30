@@ -39,6 +39,18 @@ Either one runs on Android Automotive OS 11+ head units. Production car builds o
 adb install -r -i com.android.vending Motion-<version>.apk
 ```
 
+### Updates
+
+The automotive APK checks this repository's latest release when it starts and every 6 hours, and asks before it updates. Android's installer then asks to confirm. The update button at the bottom of the menu checks at any time. The standard APK does not update itself, because Android Auto can depend on how it was installed; update it the way you installed it.
+
+- Android has to allow Motion to install apps ("Install unknown apps"); it asks the first time. Some head units have no screen for that. Allow it once over adb, then open Motion again (Android closes it when this changes):
+
+  ```bash
+  adb shell appops set com.carlosrpg.aabrowser REQUEST_INSTALL_PACKAGES allow
+  ```
+
+- After an update Android records Motion itself as the installer, not the store given with `-i`. On a car that checks this, "can't be used while driving" comes back; update with the `adb install` command above there.
+
 ## Build
 
 Configure the Android SDK through `ANDROID_HOME` or an untracked `local.properties` file:

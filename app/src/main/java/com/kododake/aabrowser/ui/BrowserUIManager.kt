@@ -35,6 +35,7 @@ import com.kododake.aabrowser.R
 import com.kododake.aabrowser.bookmarks.BookmarkManager
 import com.kododake.aabrowser.data.BrowserPreferences
 import com.kododake.aabrowser.databinding.ActivityMainBinding
+import com.kododake.aabrowser.model.BrowserMediaState
 import com.kododake.aabrowser.model.QuickActionButtonMode
 import com.kododake.aabrowser.model.QuickActionButtonPosition
 import com.kododake.aabrowser.startpage.StartPageManager
@@ -113,6 +114,12 @@ class BrowserUIManager(
         )
     }
 
+    /** Restarts the auto-hide, in or out of fullscreen: a seek is often followed by another. */
+    fun showMediaControlsTemporarily() {
+        callbacks.showMenuButtonTemporarily()
+        showFullscreenMediaControlsTemporarily()
+    }
+
     private fun showFullscreenMediaControlsTemporarily() {
         if (!fullscreenController.isInFullscreen()) return
         menuHelper.showFullscreenMediaControls()
@@ -144,12 +151,21 @@ class BrowserUIManager(
         menuHelper.hideMediaRestoreCue()
     }
 
+    fun updateMediaState(state: BrowserMediaState) {
+        val hadSeekBar = menuHelper.stateHolder.showsMediaSeekBar
+        menuHelper.updateMediaState(state)
+        if (menuHelper.stateHolder.showsMediaSeekBar != hadSeekBar) applyQuickActionButtonPreferences()
+    }
+
     fun applyQuickActionButtonPreferences() {
         val mode = BrowserPreferences.getQuickActionButtonMode(context)
         menuHelper.setFabMode(mode == QuickActionButtonMode.ADDRESS_BAR)
         val density = context.resources.displayMetrics.density
         val margin = (16 * density).toInt()
         val fabInset = (6 * density).toInt()
+        menuHelper.stateHolder.isMediaSeekBarEnabled = BrowserPreferences.isMediaSeekBarEnabled(context)
+        // The seek bar takes the whole bottom edge: bottom buttons sit above it, beside the media buttons (72dp bar, 8dp gap).
+        val bottomMargin = margin + if (menuHelper.stateHolder.showsMediaSeekBar) (80 * density).toInt() else 0
         val position = BrowserPreferences.getQuickActionButtonPosition(context)
         val layoutParams = binding.fabComposeView.layoutParams as CoordinatorLayout.LayoutParams
         layoutParams.gravity = when (position) {
@@ -158,7 +174,7 @@ class BrowserUIManager(
             QuickActionButtonPosition.TOP_LEFT -> android.view.Gravity.TOP or android.view.Gravity.START
             QuickActionButtonPosition.TOP_RIGHT -> android.view.Gravity.TOP or android.view.Gravity.END
         }
-        layoutParams.setMargins(margin, margin, margin, margin)
+        layoutParams.setMargins(margin, margin, margin, bottomMargin)
         binding.fabComposeView.layoutParams = layoutParams
 
         // The eye lives top-left unless the FAB is already there.
@@ -186,7 +202,7 @@ class BrowserUIManager(
             if (fabIsLeft) horizontalOffset else margin,
             if (fabIsTop) verticalOffset else margin,
             if (fabIsLeft) margin else horizontalOffset,
-            if (fabIsTop) margin else verticalOffset
+            if (fabIsTop) margin else verticalOffset + bottomMargin - margin
         )
         binding.fullscreenControlComposeView.layoutParams = fullscreenControlLayoutParams
 

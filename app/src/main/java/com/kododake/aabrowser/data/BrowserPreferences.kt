@@ -85,6 +85,8 @@ object BrowserPreferences {
     fun setQuickActionButtonAlwaysVisible(context: Context, enabled: Boolean) = UIPreferences.setQuickActionButtonAlwaysVisible(context, enabled)
     fun getQuickActionButtonPosition(context: Context): QuickActionButtonPosition = UIPreferences.getQuickActionButtonPosition(context)
     fun setQuickActionButtonPosition(context: Context, position: QuickActionButtonPosition) = UIPreferences.setQuickActionButtonPosition(context, position)
+    fun isMediaSeekBarEnabled(context: Context): Boolean = UIPreferences.isMediaSeekBarEnabled(context)
+    fun setMediaSeekBarEnabled(context: Context, enabled: Boolean) = UIPreferences.setMediaSeekBarEnabled(context, enabled)
     fun shouldHideSponsors(context: Context): Boolean = UIPreferences.shouldHideSponsors(context)
     fun setHideSponsors(context: Context, hide: Boolean) = UIPreferences.setHideSponsors(context, hide)
     fun getSheetDragAlphaPercent(context: Context): Int = UIPreferences.getSheetDragAlphaPercent(context)

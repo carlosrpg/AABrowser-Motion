@@ -50,6 +50,7 @@
     <string name="media_play">Reproduzir mídia</string>
     <string name="media_pause">Pausar mídia</string>
     <string name="media_next">Próxima faixa</string>
+    <string name="media_position">Posição da reprodução</string>
     <string name="media_fullscreen">Entrar em tela cheia</string>
     <string name="car_input_use_entered_text">Usar texto digitado</string>
     <string name="media_restoring_position">Restaurando posição da reprodução…</string>
@@ -87,6 +88,12 @@
     <string name="check_latest_title">Verificar atualizações</string>
     <string name="check_latest_subtitle">Veja se há uma nova versão disponível</string>
     <string name="check_latest_back">Voltar</string>
+    <string name="check_latest_failed">Não foi possível verificar se há atualizações. Confira a conexão e tente de novo.</string>
+    <string name="update_now">Atualizar agora</string>
+    <string name="update_not_now">Agora não</string>
+    <string name="update_downloading">Baixando… %1$d%%</string>
+    <string name="update_needs_permission">O Android ainda não deixa o Motion instalar apps. Permita na tela que o Android abre. Se este carro não tiver essa tela, rode uma vez de um computador:\nadb shell appops set %1$s REQUEST_INSTALL_PACKAGES allow</string>
+    <string name="update_failed">A atualização falhou: %1$s</string>
     <string name="check_latest_view_release">Ver versão mais recente</string>
     <string name="check_latest_up_to_date">Você está usando a versão mais recente! (v%1$s)</string>
     <string name="check_latest_update_available">Nova atualização disponível! (mais recente: %1$s)</string>
@@ -127,6 +134,8 @@
     <string name="settings_quick_action_button_position_bottom_right">Inferior direita</string>
     <string name="settings_quick_action_button_position_top_left">Superior esquerda</string>
     <string name="settings_quick_action_button_position_top_right">Superior direita</string>
+    <string name="settings_media_seek_bar">Barra de progresso nos controles de mídia</string>
+    <string name="settings_media_seek_bar_description">Mostra, abaixo dos botões de mídia, uma barra grande para avançar ou voltar na música ou no vídeo.\nDesativada por padrão.</string>
     <string name="settings_sheet_drag_alpha">Opacidade dos controles ao arrastar</string>
     <string name="settings_sheet_drag_alpha_description">Deixa os controles flutuantes e os menus translúcidos enquanto você arrasta, para a página continuar visível.</string>
     <string name="settings_start_page">Início</string>

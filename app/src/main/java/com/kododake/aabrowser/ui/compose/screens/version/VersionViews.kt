@@ -22,6 +22,7 @@ import android.view.View
 import androidx.compose.runtime.State
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import com.kododake.aabrowser.update.AppUpdater
 
 object VersionViews {
 
@@ -34,6 +35,7 @@ object VersionViews {
         releaseUrlState: State<String?>,
         animateEnterProvider: () -> Boolean = { true },
         onOpenRelease: (String) -> Unit,
+        onUpdate: () -> Unit,
         onClose: () -> Unit,
         onDismissFinished: () -> Unit,
         onDismiss: () -> Unit = onClose,
@@ -48,7 +50,10 @@ object VersionViews {
                     latestVersion = latestVersionState.value,
                     installedVersion = installedVersion,
                     releaseUrl = releaseUrlState.value,
+                    updateProgress = AppUpdater.progress,
+                    updateError = AppUpdater.error,
                     onOpenRelease = onOpenRelease,
+                    onUpdate = onUpdate,
                     onClose = onClose,
                     onDismissFinished = onDismissFinished,
                     onDismiss = onDismiss,
@@ -67,6 +72,7 @@ object VersionViews {
         installedVersion: String,
         releaseUrlState: State<String?>,
         onOpenRelease: (String) -> Unit,
+        onUpdate: () -> Unit,
         onClose: () -> Unit,
         onDismissFinished: () -> Unit,
         onDismiss: () -> Unit = onClose,
@@ -81,6 +87,7 @@ object VersionViews {
                 installedVersion = installedVersion,
                 releaseUrlState = releaseUrlState,
                 onOpenRelease = onOpenRelease,
+                onUpdate = onUpdate,
                 onClose = onClose,
                 onDismissFinished = onDismissFinished,
                 onDismiss = onDismiss,

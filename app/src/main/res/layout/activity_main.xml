@@ -157,7 +157,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="16dp"
-        android:elevation="8dp" />
+        android:elevation="9dp" />
 
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/fullscreenControlComposeView"

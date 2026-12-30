@@ -97,6 +97,8 @@ fun VersionStatusCard(
                 Text(
                     text = if (isUpToDate) {
                         stringResource(R.string.check_latest_up_to_date, cleanLatest)
+                    } else if (latestVersion == null) {
+                        stringResource(R.string.check_latest_failed)
                     } else {
                         stringResource(R.string.check_latest_update_available, "v$cleanLatest")
                     },
